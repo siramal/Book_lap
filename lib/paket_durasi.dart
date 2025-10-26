@@ -1,4 +1,4 @@
-import "package:flutter/material.dart";
+import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'order_court.dart';
 
@@ -11,171 +11,204 @@ class PaketDurasi extends StatefulWidget {
 }
 
 class _PaketDurasiState extends State<PaketDurasi> {
-  //pilihan durasi (Jam)
   final List<int> durations = [1, 2, 3];
   final Map<int, String> description = {
-    1: 'Perfect for training',
-    2: 'Best value for groups',
-    3: 'Great for tournaments',
-  }; 
+    1: 'Perfect for training or solo sessions',
+    2: 'Best value for small groups or matches',
+    3: 'Ideal for tournaments or long practice',
+  };
   int selected = 1;
 
-  // Ambil harga per jam dari court (pastikan ada priceValue)
   int get pricePerHour {
     final c = widget.court;
-    if (c != null){
-    final p = c ['priceValue'];
-    if (p is int) return p;
-    final s = (c['price'] ?? '').toString();
-    final digits = s.replaceAll(RegExp(r'[^0-9]'), '');
-    if (digits.isNotEmpty) return int.parse(digits);
+    if (c != null) {
+      final p = c['priceValue'];
+      if (p is int) return p;
+      final s = (c['price'] ?? '').toString();
+      final digits = s.replaceAll(RegExp(r'[^0-9]'), '');
+      if (digits.isNotEmpty) return int.parse(digits);
+    }
+    return 50000;
   }
-  // default if nothing provided
-  return 50000;
-}
+
   String formatRupiah(int value) {
-    //farmat sederhana : 50000 -> Rp 50.000'
     final s = value.toString();
     return 'Rp ' + s.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => '.');
   }
-  
+
   @override
   Widget build(BuildContext context) {
     final title = widget.court?['title'] ?? 'Package Duration';
+
     return Scaffold(
+      backgroundColor: const Color(0xFFFDF6F0),
       appBar: AppBar(
-        title: Text(title, style: GoogleFonts.poppins(
-          fontWeight: FontWeight.bold,
-          color: Colors.black),
+        title: Text(
+          title,
+          style: GoogleFonts.poppins(
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
         ),
         centerTitle: true,
-        backgroundColor: Colors.white,
+        backgroundColor: const Color(0xFF8E2DE2),
         elevation: 0,
-        iconTheme: IconThemeData(
-          color: Colors.black
-        )
+        iconTheme: const IconThemeData(color: Colors.white),
       ),
-
       body: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         child: Column(
           children: [
             Container(
-              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.04), 
-                    blurRadius: 6,
-                    offset: Offset(0, 3)
-                  )
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
                 ],
               ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(title, style: GoogleFonts.poppins(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black
-                            )),
-                            SizedBox(height: 6),
-                            Text(widget.court?['subtitle'] ?? '', style: GoogleFonts.poppins(
-                              color: Colors.grey[600],
-                            )),
-                          ]
-                        )
-                      ),
-                      Text(widget.court?['price'] ?? formatRupiah(pricePerHour), style: GoogleFonts.poppins(fontWeight: FontWeight.w600)),
-                    ]
-                  )
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: GoogleFonts.poppins(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF8E2DE2),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          widget.court?['subtitle'] ?? '',
+                          style: GoogleFonts.poppins(
+                            color: Colors.grey[600],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    widget.court?['price'] ?? formatRupiah(pricePerHour),
+                    style: GoogleFonts.poppins(
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFFFF6F61)),
+                  ),
+                ],
+              ),
             ),
-            SizedBox(height: 16),
+            const SizedBox(height: 16),
             Expanded(
               child: ListView.separated(
                 itemCount: durations.length,
-                separatorBuilder: (_, __) => 
-                SizedBox(height: 12),
+                separatorBuilder: (_, __) => const SizedBox(height: 12),
                 itemBuilder: (context, index) {
-                final d = durations[index];
-                final subtotal = d * pricePerHour;
-                final isSelected = d == selected;
+                  final d = durations[index];
+                  final subtotal = d * pricePerHour;
+                  final isSelected = d == selected;
 
-                return InkWell(
-                  onTap: () {
-                    setState(() { selected = d;});
-                  } ,
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), 
-                      blurRadius: 8, 
-                      offset: Offset(0, 3))],
-                      border: isSelected ? Border.all(color:Colors.purple.shade200,
-                      width: 1.6) : Border.all(color: Colors.transparent,),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                  return InkWell(
+                    onTap: () => setState(() => selected = d),
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.05),
+                            blurRadius: 6,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                        border: isSelected
+                            ? Border.all(color: const Color(0xFF8E2DE2), width: 2)
+                            : Border.all(color: Colors.transparent),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  d == 1 ? '1 Hour' : '$d Hours',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    color: const Color(0xFF8E2DE2),
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  description[d] ?? '',
+                                  style: GoogleFonts.poppins(
+                                    color: Colors.grey[600],
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              Text(d == 1 ? '1 Hour' : '$d Hours', style: GoogleFonts.poppins(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              )),
-                              SizedBox(height: 6),
-                              Text( description[d] ?? '', style: GoogleFonts.poppins(
-                                color: Colors.grey[600],
-                                fontSize: 12
-                              ))
+                              Text(
+                                formatRupiah(subtotal),
+                                style: GoogleFonts.poppins(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                  color: const Color(0xFFFF6F61),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                'Per Session',
+                                style: GoogleFonts.poppins(
+                                  color: Colors.grey[600],
+                                  fontSize: 12,
+                                ),
+                              ),
                             ],
-                          )
-                        ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(formatRupiah(subtotal), style: GoogleFonts.poppins(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 16,)),
-                              SizedBox(height: 6),
-                              Text('Per Session', style: GoogleFonts.poppins(
-                                color: Colors.grey[600],
-                                fontSize: 12
-                              ))
-                          ]
-                        )
-                      ],
-                    )
-                  )
-                );
-
-                }
-                  
-              )
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
             ),
-            SizedBox(height: 12),
+            const SizedBox(height: 12),
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween, 
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Total', style: GoogleFonts.poppins(
-                      color: Colors.grey[600],
-                    )),
-                    SizedBox(height: 4),
-                    Text(formatRupiah(selected * pricePerHour), 
-                    style: GoogleFonts.poppins(
-                      fontSize: 18, fontWeight: FontWeight.bold)),
+                    Text(
+                      'Total',
+                      style: GoogleFonts.poppins(
+                        color: Colors.grey[600],
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      formatRupiah(selected * pricePerHour),
+                      style: GoogleFonts.poppins(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: const Color(0xFF8E2DE2),
+                      ),
+                    ),
                   ],
                 ),
                 ElevatedButton(
@@ -184,36 +217,51 @@ class _PaketDurasiState extends State<PaketDurasi> {
                       context: context,
                       builder: (_) => AlertDialog(
                         title: const Text('Konfirmasi'),
-                        content: Text('Kamu memilih $selected jam\nTotal: ${formatRupiah(selected * pricePerHour)}'),
+                        content: Text(
+                          'Kamu memilih $selected jam\nTotal: ${formatRupiah(selected * pricePerHour)}',
+                        ),
                         actions: [
-                          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
-                          TextButton(onPressed: () {                           
+                          TextButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: const Text('Batal'),
+                          ),
+                          TextButton(
+                            onPressed: () {
                               Navigator.pop(context);
-                              Navigator.push(context, MaterialPageRoute(builder: (context)=> OrderCourt(
-                                court: widget.court ?? {},
-                                total: selected * pricePerHour,
-                                duration: '$selected Hours',
-                              
-                                )));
-                          }, child: const Text('OK')),
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => OrderCourt(
+                                    court: widget.court ?? {},
+                                    total: selected * pricePerHour,
+                                    duration: '$selected Hours',
+                                  ),
+                                ),
+                              );
+                            },
+                            child: const Text('OK'),
+                          ),
                         ],
                       ),
                     );
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.purple,
+                    backgroundColor: const Color(0xFF8E2DE2),
                     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
-                   child: Text('Lanjut', style: GoogleFonts.poppins(color: Colors.white)),
-                )
-              ]
-            )
-
-          ]
-        )
-        )
-        
-      );
-  } 
+                  child: Text(
+                    'Lanjut',
+                    style: GoogleFonts.poppins(color: Colors.white),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

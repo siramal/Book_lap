@@ -1,363 +1,256 @@
-import 'package:flutter/material.dart'; 
+import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:intl/intl.dart';
-import "payment.dart";
+import 'payment.dart';
 
 class OrderCourt extends StatelessWidget {
   final Map<String, dynamic> court;
-  final int total;
+  final int? total;
   final String? duration;
-  final double serviceFeePercentage = 0.10;
-  final DateTime date = DateTime.now(); // Tambahkan ini di bawah properti lainnya
-  OrderCourt({
-    Key? key,     
-    required this.court, 
-    required this.total, 
-    required this.duration,
-    }): super(key: key);
-  
-  //getter untuk mendapatkan nilai service fee
-  int get serviceFee {
-    return(total * serviceFeePercentage).round();
+  final int? grandTotal;
+  final String? address;
+  final DateTime? date;
+
+  const OrderCourt({
+    super.key,
+    required this.court,
+    this.total,
+    this.duration,
+    this.grandTotal,
+    this.address,
+    this.date,
+  });
+
+  // Format angka ke Rupiah
+  static String formatRupiah(int value) {
+    return 'Rp ${value.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (match) => '.')}';
   }
 
-  // getter untuk mendapatkan grand total
-  int get grandTotal {
-    return total + serviceFee;
-  }
-  
-  String formatRupiah(int amount) {
-  NumberFormat rupiah = NumberFormat.currency(
-    locale: 'id', 
-    symbol: 'Rp ', 
-    decimalDigits: 0
-  );
-
-  return rupiah.format(
-    amount
-  );
-}
-
-// Contoh penggunaan date dalam method build
+  // Format tanggal
   String formatDate(DateTime date) {
-    final DateFormat formatter = DateFormat('dd-MMM-yy');
-    return formatter.format(date);
+    return "${date.day}-${date.month}-${date.year}";
   }
 
   @override
   Widget build(BuildContext context) {
+    final title = court['title'] ?? 'Order Court';
+    final pricePerHour = court['priceValue'] ?? 50000;
+    final durasi = duration != null ? int.tryParse(duration!.split(' ')[0]) ?? 1 : 1;
+    final subtotal = pricePerHour * durasi;
+    final currentDate = date ?? DateTime.now();
+
     return Scaffold(
       appBar: AppBar(
-        title: Text("Order Summary", style: GoogleFonts.poppins(
-          fontWeight: FontWeight.bold, 
-          color: Colors.black)
+        title: Text(
+          title,
+          style: GoogleFonts.poppins(
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
           ),
-          centerTitle: true,
-          backgroundColor: Colors.white,
-          elevation: 0,
-          iconTheme: IconThemeData(
-            color: Colors.black
-          )
+        ),
+        centerTitle: true,
+        backgroundColor: Colors.deepPurple,
+        elevation: 0,
       ),
-      body: Padding(padding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      child: Column(
-        children: [
-          Container(
-            height: 370,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              color: Colors.grey[200],
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.04),
-                  blurRadius: 6,
-                  offset: Offset(0, 3))
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: SingleChildScrollView(
+            child: Column(
+              children: [
+                // Info Lapangan
+                Card(
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                  elevation: 3,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: court['image'] != null
+                              ? Image.asset(
+                                  court['image'],
+                                  width: 80,
+                                  height: 80,
+                                  fit: BoxFit.cover,
+                                )
+                              : Container(
+                                  width: 80,
+                                  height: 80,
+                                  color: Colors.grey[300],
+                                ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                court['title'] ?? '',
+                                style: GoogleFonts.poppins(
+                                    fontSize: 18, fontWeight: FontWeight.bold),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                court['subtitle'] ?? '',
+                                style: GoogleFonts.poppins(
+                                    fontSize: 14, color: Colors.grey[600]),
+                              ),
+                              if (address != null) ...[
+                                const SizedBox(height: 6),
+                                Row(
+                                  children: [
+                                    Icon(Icons.location_on,
+                                        size: 16, color: Colors.orange),
+                                    const SizedBox(width: 4),
+                                    Expanded(
+                                      child: Text(
+                                        address!,
+                                        style: GoogleFonts.poppins(
+                                            fontSize: 14,
+                                            color: Colors.grey[800]),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ]
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // Detail Booking with colorful rows
+                Card(
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                  elevation: 2,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      children: [
+                        _buildRow(
+                          "Date",
+                          formatDate(currentDate),
+                          icon: Icons.calendar_today,
+                          color: Colors.blue.shade50,
+                        ),
+                        const SizedBox(height: 8),
+                        _buildRow(
+                          "Duration",
+                          duration ?? '-',
+                          icon: Icons.access_time,
+                          color: Colors.green.shade50,
+                        ),
+                        const SizedBox(height: 8),
+                        _buildRow(
+                          "Price per Hour",
+                          formatRupiah(pricePerHour),
+                          icon: Icons.monetization_on,
+                          color: Colors.yellow.shade50,
+                        ),
+                        const SizedBox(height: 8),
+                        _buildRow(
+                          "Subtotal",
+                          formatRupiah(subtotal),
+                          icon: Icons.calculate,
+                          color: Colors.orange.shade50,
+                        ),
+                        const SizedBox(height: 8),
+                        _buildRow(
+                          "Total Price",
+                          total != null ? formatRupiah(total!) : formatRupiah(subtotal),
+                          icon: Icons.payment,
+                          color: Colors.purple.shade50,
+                        ),
+                        if (grandTotal != null) ...[
+                          const SizedBox(height: 8),
+                          _buildRow(
+                            "Grand Total",
+                            formatRupiah(grandTotal!),
+                            icon: Icons.star,
+                            color: Colors.pink.shade50,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 30),
+
+                // Tombol Proceed
+                SizedBox(
+                  width: double.infinity,
+                  height: 55,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => Payment(
+                            court: court,
+                            grandTotal: grandTotal ?? total ?? subtotal,
+                            duration: duration,
+                            date: currentDate,
+                          ),
+                        ),
+                      );
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.deepPurple,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: Text(
+                      'Proceed to Payment',
+                      style: GoogleFonts.poppins(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white),
+                    ),
+                  ),
+                ),
               ],
             ),
-            child: Padding(padding: EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(court['title'], style: GoogleFonts.poppins(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.black
-                  )),
-                  SizedBox(height: 8),
-                  
-                  Row(
-                    children: [
-                      Icon(Icons.location_on, color: Colors.black, size: 25),
-                      SizedBox(width: 6),
-                      Text(
-                        "Jalan Cibalok, Blok 31b", style: GoogleFonts.poppins(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w400,
-                          color: Colors.grey[600]
-                        )
-                      )
-                    ]
-                  ),
-                  SizedBox(height: 18),
-
-                  //DATE
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Row(
-                          children: [
-                            Image.asset("assets/icons/date.png", width: 25, height: 25),
-                            SizedBox(width: 6),
-                            Text("Date", style: GoogleFonts.poppins(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.black)
-                            ),
-                          ]
-                        )
-                      ),
-                      Text('${formatDate(date)}', style: GoogleFonts.poppins(
-                        fontSize: 16, 
-                        fontWeight: FontWeight.bold, 
-                        color: Colors.black,)
-                      )
-                    ],
-                  ),
-                  Divider(),
-
-                  SizedBox(height: 8),
-
-                  // DURATION
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Row(
-                          children: [
-                            Image.asset("assets/icons/jam.png", width: 25, height: 25),
-                            SizedBox(width: 6), 
-                            Text('Duration', style: GoogleFonts.poppins(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.black
-                            ))
-                          ]
-                        )
-                      ),
-                      // Use the duration passed via constructor; fallback to court map or dash
-                      Text(duration ?? court['duration']?.toString() ?? '-', style: GoogleFonts.poppins(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black
-                      ))
-                    ]
-                  ),
-
-                  Divider(),
-
-                  SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Row(
-                          children: [
-                            Image.asset("assets/icons/bill.png", width: 25, height: 25),
-                            SizedBox(width: 6),
-                            Text("Price Per Hour", style: GoogleFonts.poppins(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.black
-                            ))
-                          ]
-                        )
-                      ),
-                        Text(court['price'].toString(), style: GoogleFonts.poppins(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black
-                        ))
-                    ],
-                  ),
-
-                  SizedBox(height: 40),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Row(
-                          children: [
-                            SizedBox(width: 6),
-                            Text("Subtotal", style: GoogleFonts.poppins(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w400,
-                              color: Colors.black,
-                            )),
-                              SizedBox(width: 6),
-                              Text(duration ?? court['duration']?.toString() ?? '-' , style: GoogleFonts.poppins(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w400,  
-                                color: Colors.black
-                              ))
-                          ]
-                        )
-                      ),
-                        Text(court['price'].toString(), style: GoogleFonts.poppins(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w400,
-                          color: Colors.black
-                        ))
-                    ],
-                    ),
-
-                    
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Row(
-                            children: [
-                              SizedBox(width: 6),
-                              Text("Service Fee", style: GoogleFonts.poppins(
-                                fontSize: 15, 
-                                fontWeight: FontWeight.w400,
-                                color: Colors.black
-                              )),
-                            ]
-                          ),
-                        ),
-                        Text(formatRupiah(serviceFee), style: GoogleFonts.poppins(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w400,
-                          color: Colors.black
-                        ))
-                      ],
-                    ),
-
-                    SizedBox(height: 20),
-
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Row(
-                            children: [
-                              SizedBox(width: 6),
-                              Text("Total", style: GoogleFonts.poppins(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.black
-                              )),
-                            ]
-                          ),
-                        ),
-                        Text('${formatRupiah(grandTotal)}', style: GoogleFonts.poppins(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black
-                        )
-                        ),
-                      ],
-                        )
-
-
-
-                ],
-              ),
-            )
           ),
-          
+        ),
+      ),
+    );
+  }
 
-          SizedBox(height: 20),
-          Container(
-            height: 120,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: Colors.grey[200],
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.4),
-                  blurRadius: 6,
-                  offset: Offset(0, 3), 
-                )
-              ]
+  // Helper method for colorful row
+  Widget _buildRow(String label, String value,
+      {required IconData icon, required Color color}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: Colors.grey[700], size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              label,
+              style: GoogleFonts.poppins(
+                  fontSize: 14, fontWeight: FontWeight.w500, color: Colors.grey[800]),
             ),
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                    Expanded(
-                      child: Row(
-                        children: [
-                      Image.asset("assets/icons/info.png", width: 25, height: 25),
-                      SizedBox(width: 6),
-                      Text("Booking Policy", style: GoogleFonts.poppins(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w400,
-                        color: Colors.black
-                      ))
-                        ],
-                      )
-                    ),
-                    ],
-                  ),
-                SizedBox(height: 6),
-                Padding(
-                  padding: EdgeInsets.only(left: 31),
-                  child: Text("Free cancellation up to 5 hours before your booking time. Equipment rental available on- site.",
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w400,
-                    color: Colors.black
-                  )),
-                ),
-                ],
-
-              )
-            )
-
           ),
-
-          SizedBox(height: 20),
-          GestureDetector(
-            onTap: () {
-              Navigator.push(context, MaterialPageRoute(builder: (context) => Payment(
-                court:court,
-                grandTotal: grandTotal,
-                duration: duration ,
-                date: date
-              )));
-            },
-            child: Container(
-              height: 55,
-              width: 400,
-              decoration: BoxDecoration(
-                color: Colors.black,
-                borderRadius: BorderRadius.circular(20),
-            
-              ),
-              child: Center(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text("Choose Payment Method", style: GoogleFonts.poppins(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white
-                  )),
-                  SizedBox(width: 6),
-                  Image.asset("assets/icons/next.png", width: 20, height: 20)
-                  ]
-                ),
-              )
-            ),
-          )
-        ]
+          Text(
+            value,
+            style: GoogleFonts.poppins(
+                fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black),
+          ),
+        ],
       ),
-      ),
-
-
-
     );
   }
 }
